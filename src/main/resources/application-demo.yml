@@ -1,0 +1,4 @@
+shop:
+  demo: true
+  admin-password: ${SHOP_ADMIN_PASSWORD:local-orchard-demo}
+  demo-db: ${SHOP_DEMO_DB:.local/postgres}

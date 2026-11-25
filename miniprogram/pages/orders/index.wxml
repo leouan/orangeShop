@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="error" wx:if="{{error}}">{{error}}<button class="quiet" bindtap="retry">重试</button></view>
+  <navigator wx:for="{{orders}}" wx:key="id" url="/pages/order/index?id={{item.id}}" class="card">
+    <view class="row"><text class="order-title">{{item.productName}}</text><text class="pill">{{item.paymentStatus}}</text></view>
+    <view class="row rule"><text>{{item.skuName}} × {{item.quantity}} 箱</text><text>¥{{item.money}}</text></view>
+    <view class="order-number">{{item.time}}</view>
+  </navigator>
+  <view class="empty" wx:if="{{loading}}">正在加载订单…</view>
+  <view class="empty" wx:elif="{{!orders.length && !error}}">你还没有订单<button class="secondary" bindtap="home">去逛逛</button></view>
+</view>

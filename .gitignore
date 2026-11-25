@@ -1,0 +1,7 @@
+target/
+.local/
+.env
+.env.*
+*.pem
+project.private.config.json
+.DS_Store

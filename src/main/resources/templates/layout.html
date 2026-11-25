@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title + ' · 橙心小蔡'}">橙心小蔡</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+  <script defer th:src="@{/js/admin.js}"></script>
+</head>
+<body class="shell">
+<aside class="side">
+  <a th:href="@{/admin/orders}" class="brand"><span class="brand-mark" aria-hidden="true"></span>
+    <span>橙心小蔡<small>商家后台</small></span>
+  </a>
+  <nav aria-label="导航">
+    <a th:href="@{/admin/orders}" class="selected">订单管理</a>
+    <a th:if="${demo}" th:href="@{/shop}" target="_blank" rel="noopener">顾客预览 ↗</a>
+  </nav>
+  <div class="side-foot">
+    <span th:if="${demo}" class="environment"><i></i> 本地演示</span>
+    <form th:action="@{/admin/logout}" method="post"><button type="submit" class="logout">退出登录</button></form>
+  </div>
+</aside>
+<main class="main">
+  <div class="notice success" role="status" th:if="${notice}" th:text="${notice}"></div>
+  <div class="notice warning" role="alert" th:if="${error}" th:text="${error}"></div>
+  <th:block th:replace="${content}"></th:block>
+</main>
+</body>
+</html>

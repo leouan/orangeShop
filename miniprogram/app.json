@@ -1,0 +1,11 @@
+{
+  "pages": ["pages/product/index", "pages/checkout/index", "pages/orders/index", "pages/order/index"],
+  "window": {
+    "navigationBarTitleText": "橙心小蔡",
+    "navigationBarBackgroundColor": "#f9f4e9",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f9f4e9"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

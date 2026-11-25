@@ -1,0 +1,120 @@
+:root {
+  color-scheme: light;
+  --paper: #fbf6ed;
+  --surface: #fffdf8;
+  --ink: #2e241c;
+  --muted: #695a4c;
+  --line: #e9dbca;
+  --orange: #a63b17;
+  --orange-strong: #843015;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 2px solid #9b461e;
+  outline-offset: 3px;
+}
+.top { border-bottom: 1px solid var(--line); }
+.top-inner {
+  width: min(1110px, calc(100% - 44px)); min-height: 66px; margin: auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 780; letter-spacing: .08em; }
+.fruit-mark { background: #d66632; border-radius: 50%; width: 23px; height: 23px; position: relative; }
+.fruit-mark::after { content: ""; position: absolute; right: -2px; top: -3px; width: 11px; height: 6px; border-radius: 100% 0 100% 0; background: #62764a; transform: rotate(-12deg); }
+.top small { color: var(--muted); font-size: 13px; }
+.shop {
+  width: min(1110px, calc(100% - 44px)); margin: 34px auto 54px;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  gap: clamp(25px, 5vw, 54px); align-items: start;
+}
+.fruit-photo {
+  display: block; width: 100%; aspect-ratio: 1.22; object-fit: cover; border-radius: 24px;
+  background: #ead5b7; box-shadow: 0 12px 30px #683c1f16;
+}
+.product-copy { margin: 26px 2px 0; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(36px, 5vw, 58px); letter-spacing: -.06em; }
+#product-subtitle { margin-top: 8px; font-size: 18px; color: #834323; }
+#product-description { margin-top: 17px; max-width: 38em; color: var(--muted); line-height: 1.7; white-space: pre-wrap; }
+.purchase {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 24px;
+  padding: clamp(19px, 3vw, 30px); box-shadow: 0 15px 36px #58331c0b;
+}
+h2 { margin-bottom: 21px; font-size: 26px; letter-spacing: -.035em; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset:disabled { opacity: .6; }
+fieldset + fieldset { border-top: 1px solid var(--line); padding-top: 17px; margin-top: 17px; }
+legend { padding: 0; font-size: 15px; font-weight: 750; margin: 0 0 10px; }
+.weights, .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.weight {
+  position: relative; display: grid; align-content: center; gap: 4px;
+  min-height: 73px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff9ee; cursor: pointer;
+}
+.weight:has(input:checked) { background: #fcead9; border-color: #ad552d; color: #7a3117; }
+.weight:has(input:focus-visible) { outline: 2px solid #9b461e; outline-offset: 2px; }
+.weight input { position: absolute; right: 12px; top: 11px; accent-color: var(--orange); margin: 0; }
+.weight strong { font-size: 17px; padding-right: 15px; }
+.weight span { font-size: 14px; color: var(--muted); }
+.quantity-row { margin-top: 13px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 650; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stepper button, .stepper input { border: 0; background: #fffaf1; width: 38px; height: 38px; text-align: center; }
+.stepper input { width: 60px; appearance: textfield; background: white; padding: 0 4px; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.stepper button:disabled { color: #948675; }
+.fields label { color: var(--muted); font-size: 13px; font-weight: 650; display: grid; gap: 6px; }
+.fields .full { grid-column: 1 / -1; }
+.region-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.region-fields select:disabled { color: var(--muted); background: #f7f0e4; }
+@media (max-width: 390px) {
+  .region-fields { grid-template-columns: 1fr; }
+}
+.fields input, .fields select, .fields textarea {
+  border: 1px solid var(--line); background: #fffcf6; border-radius: 9px; min-height: 41px;
+  padding: 9px 10px; width: 100%; color: var(--ink); font-size: 15px;
+}
+.fields textarea { resize: vertical; min-height: 54px; }
+.checkout {
+  margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); display: grid;
+  grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+}
+.checkout > div { display: grid; gap: 3px; }
+.checkout span { font-size: 12px; color: var(--muted); }
+output { color: var(--orange-strong); font-size: 26px; font-weight: 780; font-variant-numeric: tabular-nums; }
+.primary {
+  border: 0; border-radius: 10px; background: var(--orange); color: white;
+  min-height: 47px; padding: 10px 16px; font-weight: 750;
+}
+.primary:hover:not(:disabled) { background: var(--orange-strong); }
+.primary:disabled { background: #f0d9c5; color: #674535; }
+.form-error, .notice {
+  padding: 10px 12px; margin: 12px 0; background: #f8e7d6; border-radius: 8px;
+  color: #813417; font-size: 14px;
+}
+.receipt { outline: none; }
+.receipt h2 { margin: 12px 0 17px; }
+.checkmark {
+  display: grid; place-items: center; width: 47px; height: 47px; border-radius: 50%;
+  color: #3a582e; background: #eaf0e1; font-size: 24px;
+}
+.receipt dl { display: grid; gap: 11px 13px; grid-template-columns: auto 1fr; margin-bottom: 21px; }
+.receipt dt { color: var(--muted); font-size: 14px; }
+.receipt dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.order-id { font: 13px ui-monospace, monospace; }
+@media (max-width: 760px) {
+  .shop { width: min(520px, calc(100% - 32px)); grid-template-columns: 1fr; margin-top: 18px; gap: 22px; }
+  .top-inner { width: calc(100% - 32px); min-height: 58px; }
+  .fruit-photo { aspect-ratio: 1.48; border-radius: 20px; }
+  .product-copy { margin-top: 17px; }
+  #product-description { margin-top: 10px; }
+  .purchase { border-radius: 20px; }
+}

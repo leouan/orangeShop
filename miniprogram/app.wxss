@@ -1,0 +1,52 @@
+page {
+  background: #f9f4e9;
+  color: #2a241e;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+}
+.page { padding: 24rpx 26rpx 42rpx; box-sizing: border-box; }
+.with-bar { padding-bottom: calc(146rpx + env(safe-area-inset-bottom)); }
+.card { background: #fffdf8; border: 1px solid #e9ddcc; border-radius: 26rpx; padding: 26rpx; margin-bottom: 20rpx; }
+.brand-line { display: flex; align-items: center; gap: 12rpx; color: #6c4932; font-weight: 700; letter-spacing: 4rpx; font-size: 23rpx; margin: 4rpx 0 20rpx; }
+.brand-dot { background: #d96830; width: 22rpx; height: 22rpx; border-radius: 50%; position: relative; }
+.brand-dot::after { content: ""; position: absolute; right: -2rpx; top: -3rpx; width: 11rpx; height: 6rpx; background: #637749; border-radius: 100% 0 100% 0; transform: rotate(-12deg); }
+.hero { border-radius: 34rpx; display: block; width: 100%; height: 458rpx; background: #eee0cb; }
+.product-info { padding: 29rpx 5rpx 23rpx; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; }
+.title { font-size: 56rpx; font-weight: 800; letter-spacing: -2rpx; line-height: 1.18; }
+.heading { font-size: 37rpx; font-weight: 800; margin-bottom: 18rpx; }
+.card-title { font-size: 30rpx; font-weight: 750; margin-bottom: 13rpx; }
+.subtitle, .muted { color: #6d6256; font-size: 25rpx; line-height: 1.55; }
+.subtitle { margin-top: 10rpx; }
+.price { font-size: 44rpx; font-weight: 800; color: #a7411c; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price small { font-size: 24rpx; }
+.variants { display: flex; flex-wrap: wrap; gap: 10rpx; margin-bottom: 20rpx; }
+.variant { margin: 0; padding: 10rpx 16rpx; border: 1px solid #e7dac7; border-radius: 15rpx; background: #f8f1e4; color: #58483a; font-size: 24rpx; line-height: 1.6; }
+.variant.selected { border-color: #b85225; background: #fae8d6; color: #963814; font-weight: 750; }
+.variant[disabled] { opacity: .55; }
+.stepper { display: flex; align-items: center; gap: 16rpx; }
+.step { margin: 0; width: 60rpx; height: 60rpx; font-size: 30rpx; padding: 0; line-height: 58rpx; color: #7b3518; border: 1px solid #e7dac7; background: #f9f1e5; }
+.step[disabled] { opacity: .45; }
+.detail-text { color: #5f5346; font-size: 27rpx; line-height: 1.7; white-space: pre-wrap; }
+.bar { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; border-top: 1px solid #eadbcc; padding: 14rpx 26rpx; padding-bottom: calc(14rpx + env(safe-area-inset-bottom)); background: #fffdf8; display: flex; align-items: center; gap: 14rpx; }
+.primary, .secondary, .quiet { margin: 0; line-height: 1.35; padding: 18rpx 24rpx; border-radius: 16rpx; font-weight: 750; font-size: 28rpx; }
+.primary { background: #a8421c; color: #fffaf4; }
+.primary[disabled] { background: #e4c9b5; color: #705847; }
+.secondary { background: #f4eadd; color: #6e361f; }
+.quiet { background: transparent; color: #75402a; padding-inline: 8rpx; font-size: 24rpx; }
+.share { align-self: start; background: #f7edde; }
+.stretch { flex: 1; min-width: 0; }
+button::after { border: none; }
+.field { display: block; margin-top: 15rpx; color: #5b4c40; font-size: 24rpx; font-weight: 650; }
+.field input, .field textarea, .pick { box-sizing: border-box; border: 1px solid #e6d7c4; background: #fffcf5; margin-top: 8rpx; padding: 13rpx 16rpx; min-height: 72rpx; width: 100%; border-radius: 13rpx; font-size: 27rpx; color: #2a241e; }
+.field input { height: 72rpx; }
+.field textarea { height: 128rpx; }
+.lines { display: grid; gap: 14rpx; }
+.lines + .lines, .rule { border-top: 1px solid #efdfcd; padding-top: 15rpx; margin-top: 15rpx; }
+.error { color: #9b351e; background: #f9e5d7; padding: 16rpx 20rpx; border-radius: 13rpx; margin: 12rpx 0; }
+.empty { text-align: center; padding: 68rpx 20rpx; color: #6d6256; }
+.empty button { margin: 22rpx auto 0; max-width: 280rpx; }
+.order-number { font-size: 23rpx; color: #706154; word-break: break-all; }
+.order-title { font-weight: 750; }
+.pill { display: inline-block; white-space: nowrap; color: #36573e; background: #e8edde; padding: 5rpx 13rpx; border-radius: 50rpx; font-size: 23rpx; }
+.links { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; }

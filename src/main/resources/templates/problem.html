@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('操作提示', ~{::section})}">
+<section>
+  <header class="page-header"><h1>操作未完成</h1></header>
+  <div class="card">
+    <p role="alert" th:text="${message}">请检查输入后重试。</p>
+    <button class="secondary" data-back type="button">返回上一页</button>
+    <a th:href="@{/admin/orders}" class="row-link">返回订单</a>
+  </div>
+</section>
+</html>

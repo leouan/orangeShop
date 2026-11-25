@@ -1,0 +1,6 @@
+{
+  "rules": [
+    { "action": "allow", "page": "pages/product/index" },
+    { "action": "disallow", "page": "*" }
+  ]
+}

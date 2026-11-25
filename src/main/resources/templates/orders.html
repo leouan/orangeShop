@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('订单管理', ~{::section})}">
+<section>
+  <header class="page-header"><h1>订单管理</h1><p>核对付款，下载线下寄件用的收货清单。</p></header>
+  <div class="card merchant-tools">
+    <form th:action="@{/admin/sales}" method="post" class="sale-toggle">
+      <div>
+        <h2>销售状态</h2>
+        <span class="chip" th:classappend="${selling ? 'good' : ''}" th:text="${selling ? '销售中' : '暂时无货'}"></span>
+      </div>
+      <input type="hidden" name="selling" th:value="${!selling}">
+      <button type="submit" th:classappend="${selling ? 'secondary' : ''}" th:text="${selling ? '暂停销售' : '恢复销售'}"></button>
+    </form>
+    <form th:action="@{/admin/orders/export}" method="get" class="export-form">
+      <h2>导出已付款订单</h2>
+      <div class="actions">
+        <label>付款起始日<input name="from" type="date"></label>
+        <label>付款结束日<input name="to" type="date"></label>
+        <button type="submit">下载收货清单</button>
+      </div>
+      <p class="muted">日期可留空，按北京时间筛选。</p>
+    </form>
+  </div>
+  <div class="card">
+    <form th:action="@{/admin/orders}" method="get" class="search">
+      <input type="hidden" name="status" th:value="${status}">
+      <input aria-label="订单号" name="q" maxlength="32" th:value="${q}" placeholder="输入完整或部分订单号">
+      <button type="submit" class="secondary">搜索</button>
+    </form>
+    <nav class="tabs" aria-label="筛选订单">
+      <a th:each="filter : ${filters}" th:href="@{/admin/orders(status=${filter.value},q=${q})}"
+         th:classappend="${filter.value == status ? 'current' : ''}" th:text="${filter.label}"></a>
+    </nav>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>订单</th><th>重量与箱数</th><th>实付</th><th>付款</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="order : ${orders}">
+            <td><span class="order-id" th:text="${order.id}"></span><small th:text="${@display.time(order.createdAt)}"></small></td>
+            <td th:text="${order.skuName + ' × ' + order.quantity + ' 箱'}"></td>
+            <td class="money" th:text="${order.paidAmount == null ? '—' : '¥' + @display.money(order.paidAmount)}"></td>
+            <td><span class="chip" th:classappend="${order.paymentStatus.name() == 'PAID' and !fullyRefundedOrderIds.contains(order.id) ? 'good' : ''}"
+                      th:text="${fullyRefundedOrderIds.contains(order.id) ? '已全额退款' : order.paymentStatus.label}"></span></td>
+            <td><a class="row-link" th:href="@{/admin/orders/{id}(id=${order.id})}">查看订单 <span aria-hidden="true">›</span></a></td>
+          </tr>
+          <tr th:if="${orders.isEmpty()}"><td colspan="5" class="empty">暂无符合条件的订单</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" th:if="${page > 0 or more}">
+      <a class="secondary" th:if="${page > 0}" th:href="@{/admin/orders(status=${status},q=${q},page=${page - 1})}">上一页</a>
+      <a class="secondary" th:if="${more}" th:href="@{/admin/orders(status=${status},q=${q},page=${page + 1})}">下一页</a>
+    </div>
+  </div>
+</section>
+</html>

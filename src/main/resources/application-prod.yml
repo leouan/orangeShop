@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: ${SHOP_DB_URL}
+    username: ${SHOP_DB_USER}
+    password: ${SHOP_DB_PASSWORD}
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+shop:
+  demo: false
+  admin-password: ${SHOP_ADMIN_PASSWORD}
+  wechat:
+    app-id: ${SHOP_WECHAT_APP_ID}
+    app-secret: ${SHOP_WECHAT_APP_SECRET}
+    merchant-id: ${SHOP_WECHAT_MERCHANT_ID}
+    merchant-serial: ${SHOP_WECHAT_MERCHANT_SERIAL}
+    private-key-path: ${SHOP_WECHAT_PRIVATE_KEY_PATH}
+    public-key-id: ${SHOP_WECHAT_PUBLIC_KEY_ID}
+    public-key-path: ${SHOP_WECHAT_PUBLIC_KEY_PATH}
+    api-v3-key: ${SHOP_WECHAT_API_V3_KEY}
+    base-url: ${SHOP_PUBLIC_BASE_URL}

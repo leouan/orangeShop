@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('订单详情', ~{::section})}">
+<section>
+  <header class="page-header">
+    <a th:href="@{/admin/orders}" class="back">‹ 返回订单</a>
+    <h1>订单详情</h1><p class="order-id" th:text="${order.id}"></p>
+  </header>
+  <div class="columns">
+    <article class="card">
+      <div class="card-heading">
+        <h2>付款与商品</h2>
+        <span class="chip" th:classappend="${order.paymentStatus.name() == 'PAID' and detail.refundedAmount < order.total ? 'good' : ''}"
+              th:text="${detail.refundedAmount == order.total ? '已全额退款' : order.paymentStatus.label}"></span>
+      </div>
+      <dl class="summary">
+        <dt>商品</dt><dd th:text="${order.productName + ' · ' + order.skuName}"></dd>
+        <dt>数量</dt><dd th:text="${order.quantity + ' 箱'}"></dd>
+        <dt>每箱售价</dt><dd th:text="${'¥' + @display.money(order.unitPrice)}"></dd>
+        <th:block th:if="${order.shippingFee > 0}"><dt>订单运费</dt><dd th:text="${'¥' + @display.money(order.shippingFee)}"></dd></th:block>
+        <dt>应付金额</dt><dd th:text="${'¥' + @display.money(order.total)}"></dd>
+        <dt>实付金额</dt><dd class="money" th:text="${order.paidAmount == null ? '—' : '¥' + @display.money(order.paidAmount)}"></dd>
+        <dt>下单时间</dt><dd th:text="${@display.time(order.createdAt)}"></dd>
+        <dt>付款时间</dt><dd th:text="${@display.time(order.paidAt)}"></dd>
+        <th:block th:if="${detail.refundedAmount > 0}"><dt>累计已退</dt><dd th:text="${'¥' + @display.money(detail.refundedAmount)}"></dd></th:block>
+      </dl>
+    </article>
+    <article class="card">
+      <h2>收货信息</h2>
+      <dl class="summary">
+        <dt>收货人</dt><dd th:text="${order.recipient.name}"></dd>
+        <dt>手机号</dt><dd th:text="${order.recipient.phone}"></dd>
+        <dt>收货地址</dt><dd th:text="${order.recipient.fullAddress()}"></dd>
+      </dl>
+    </article>
+  </div>
+</section>
+</html>

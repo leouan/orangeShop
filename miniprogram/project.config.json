@@ -1,0 +1,10 @@
+{
+  "appid": "touristappid",
+  "projectname": "橙心小蔡",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "es6": true,
+    "urlCheck": false
+  }
+}

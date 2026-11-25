@@ -1,0 +1,38 @@
+<view class="page {{order && order.canPay ? 'with-bar' : ''}}">
+  <view class="error" wx:if="{{error}}">{{error}}<button class="quiet" bindtap="load">重试</button></view>
+  <view class="empty" wx:elif="{{!order}}">正在加载订单…</view>
+  <block wx:if="{{order}}">
+    <view class="card">
+      <view class="row"><view class="order-title">{{order.summary.productName}}</view><text class="pill">{{order.summary.paymentStatus}}</text></view>
+      <view class="order-number rule">订单号 {{order.summary.id}}</view>
+      <view class="lines rule">
+        <view class="row"><text>{{order.summary.skuName}} × {{order.summary.quantity}} 箱</text><text>¥{{order.unit}} / 箱</text></view>
+        <view class="row" wx:if="{{order.shippingFee}}"><text>订单运费</text><text>¥{{order.shipping}}</text></view>
+        <view class="row"><text>订单金额</text><text>¥{{order.due}}</text></view>
+        <view class="row"><text>实付</text><text>{{order.paid}}</text></view>
+      </view>
+      <view class="muted rule" wx:if="{{order.canPay}}">请在 {{order.deadline}} 前付款</view>
+      <button wx:if="{{order.summary.paymentStatus === '待付款'}}" class="quiet" bindtap="refresh">刷新付款状态</button>
+    </view>
+    <view class="card">
+      <view class="card-title">收货信息</view>
+      <view>{{order.recipient.name}} · {{order.recipient.phone}}</view>
+      <view class="muted">{{order.recipient.fullAddress}}</view>
+    </view>
+    <view class="card" wx:if="{{order.refunds.length}}">
+      <view class="card-title">退款记录</view>
+      <view class="row"><text>累计已退</text><text>¥{{order.refunded}}</text></view>
+      <view class="row rule" wx:for="{{order.refunds}}" wx:key="key">
+        <view>¥{{item.money}}<view class="muted">{{item.time}}</view></view><text>{{item.status}}</text>
+      </view>
+    </view>
+    <view class="links">
+      <button class="quiet" bindtap="orders">我的订单</button>
+      <button class="quiet" wx:if="{{contact}}" bindtap="contact">联系店家</button>
+    </view>
+  </block>
+</view>
+<view class="bar" wx:if="{{order && order.canPay}}">
+  <view class="price">¥{{order.due}}</view>
+  <button class="primary stretch" disabled="{{busy}}" loading="{{busy}}" bindtap="pay">继续付款</button>
+</view>
