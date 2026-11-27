@@ -1,28 +1,31 @@
 <view class="page with-bar">
-  <view class="brand-line"><view class="brand-dot"></view>橙心小蔡</view>
   <view class="empty" wx:if="{{loading}}">正在加载商品…</view>
   <view class="empty" wx:elif="{{error}}">{{error}}<button bindtap="load" class="secondary">重新加载</button></view>
   <block wx:elif="{{product}}">
-    <image class="hero" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" aria-label="脐橙商品图" />
-    <view class="product-info">
-      <view class="row">
+    <image class="hero" wx:if="{{imageUrl}}" src="{{imageUrl}}" data-src="{{imageUrl}}"
+           mode="aspectFill" binderror="onImageError" aria-label="脐橙商品图" />
+    <view class="row product-info">
+      <view class="product-heading">
         <view class="title">{{product.name}}</view>
-        <button class="quiet share" open-type="share">分享</button>
+        <view class="subtitle" wx:if="{{product.subtitle}}">{{product.subtitle}}</view>
       </view>
-      <view class="subtitle" wx:if="{{product.subtitle}}">{{product.subtitle}}</view>
+      <button class="quiet share" open-type="share">分享</button>
     </view>
     <view class="card">
       <view class="card-title">每箱重量</view>
       <view class="variants">
         <button wx:for="{{options}}" wx:key="id" class="variant {{selected && item.id === selected.id ? 'selected' : ''}}"
-                disabled="{{!product.selling}}" data-id="{{item.id}}" bindtap="selectWeight">{{item.name}} · ¥{{item.displayPrice}}</button>
+                disabled="{{!product.selling}}" data-id="{{item.id}}" bindtap="selectWeight">
+          <text class="variant-name">{{item.name}}</text>
+          <text class="variant-price">¥{{item.displayPrice}}</text>
+        </button>
       </view>
       <view class="error" wx:if="{{!product.selling}}">暂时无货</view>
-      <view class="row" wx:elif="{{selected}}">
-        <view class="muted">购买箱数</view>
+      <view class="row quantity-row" wx:elif="{{selected}}">
+        <text class="quantity-label">购买箱数</text>
         <view class="stepper">
           <button class="step" disabled="{{quantity <= 1}}" data-step="-1" bindtap="changeQuantity" aria-label="减少一箱">−</button>
-          <text>{{quantity}}</text>
+          <text class="quantity-value">{{quantity}}</text>
           <button class="step" disabled="{{quantity >= limit}}" data-step="1" bindtap="changeQuantity" aria-label="增加一箱">＋</button>
         </view>
       </view>
@@ -31,13 +34,26 @@
       <view class="card-title">商品详情</view>
       <view class="detail-text">{{product.description}}</view>
     </view>
-    <view class="links">
+    <view class="product-links">
       <button class="quiet" bindtap="orders">我的订单</button>
       <button class="quiet" wx:if="{{product.contact}}" bindtap="contact">联系店家</button>
     </view>
   </block>
 </view>
 <view class="bar" wx:if="{{product && !error}}">
-  <view wx:if="{{selected}}" class="price">¥{{selected.displayPrice}}<text class="muted"> / 箱</text></view>
-  <button class="primary stretch" disabled="{{!product.selling || !selected}}" bindtap="buy">{{product.selling ? '立即购买' : '暂时无货'}}</button>
+  <view wx:if="{{selected}}" class="price purchase-price">¥{{selected.displayPrice}}<text class="muted"> / 箱</text></view>
+  <button class="primary stretch purchase-button" disabled="{{!product.selling || !selected || checkingSale}}" bindtap="buy">{{product.selling ? '立即购买' : '暂时无货'}}</button>
+</view>
+<view class="contact-layer" wx:if="{{shopContact}}">
+  <view class="contact-backdrop" bindtap="closeContact"></view>
+  <view class="contact-panel" aria-role="dialog" aria-label="联系店家">
+    <view class="card-title">联系店家</view>
+    <view wx:if="{{shopContact.owner}}" class="contact-owner">{{shopContact.owner}}</view>
+    <button class="contact-phone" bindtap="callShop" aria-label="拨打 {{shopContact.phone}}">
+      <text wx:if="{{shopContact.label}}" class="contact-label">{{shopContact.label}}</text>
+      <text class="contact-number">{{shopContact.phone}}</text>
+      <text wx:if="{{shopContact.note}}" class="contact-note">{{shopContact.note}}</text>
+    </button>
+    <button class="quiet contact-close" bindtap="closeContact">关闭</button>
+  </view>
 </view>

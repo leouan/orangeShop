@@ -36,10 +36,13 @@ class DemoDatabase {
     ApplicationRunner demoCatalog(JdbcTemplate db) {
         return args -> db.update("""
                 UPDATE product SET subtitle = '清甜多汁 · 果园风味',
-                    description = '切开就能闻到橙香，果肉细嫩，适合和家人一起分享。\n收到后请开箱检查，放在阴凉通风处保存。',
-                    contact = '演示客服 · 400-000-0000',
+                    description = ?, contact = ?,
                     privacy = '这是本地演示。请使用虚构姓名、手机号和地址进行验收。'
                 WHERE id = 1 AND subtitle = ''
-                """);
+                """, """
+                来自江西省龙南市的正宗赣南脐橙，切开就能闻到橙香，果肉细嫩，咬一口满是清甜的橙汁。
+
+                收到后请及时开箱检查。如有坏果，请拍照联系店家。完好的橙子放在阴凉通风处，避免阳光直晒。
+                """.stripTrailing(), "店主：小蔡\n联系电话：18664304084（微信同号）");
     }
 }

@@ -26,10 +26,6 @@
         <view>¥{{item.money}}<view class="muted">{{item.time}}</view></view><text>{{item.status}}</text>
       </view>
     </view>
-    <view class="links">
-      <button class="quiet" bindtap="orders">我的订单</button>
-      <button class="quiet" wx:if="{{contact}}" bindtap="contact">联系店家</button>
-    </view>
   </block>
 </view>
 <view class="bar" wx:if="{{order && order.canPay}}">

@@ -1,7 +1,7 @@
-const { api, amount, localTime, contactShop, showError } = require('../../lib/api');
+const { api, amount, localTime, showError } = require('../../lib/api');
 
 Page({
-  data: { order: null, busy: false, error: '', contact: '' },
+  data: { order: null, busy: false, error: '' },
 
   async onLoad(params) {
     if (!/^[0-9a-f]{32}$/.test(params.id || '')) {
@@ -9,7 +9,6 @@ Page({
       return;
     }
     this.orderId = params.id;
-    api('/product').then(data => this.setData({ contact: data.product.contact })).catch(() => {});
     await this.load();
     if (params.pay === '1' && this.data.order && this.data.order.canPay) await this.pay();
   },
@@ -79,8 +78,5 @@ Page({
     } finally {
       this.setData({ busy: false });
     }
-  },
-
-  contact() { contactShop(this.data.contact); },
-  orders() { wx.redirectTo({ url: '/pages/orders/index' }); }
+  }
 });
