@@ -80,7 +80,7 @@ final class ShopModel {
     record Order(String id, String openId, long skuId, String productName, String skuName,
                  int quantity, int unitPrice, int shippingFee, int total, Recipient recipient,
                  PaymentStatus paymentStatus, Instant createdAt, Instant expiresAt, Instant paidAt,
-                 Integer paidAmount, String transactionId) {}
+                 Integer paidAmount, String transactionId, Instant lastExportedAt) {}
 
     record OrderDetail(List<Refund> refunds, int refundedAmount) {}
 

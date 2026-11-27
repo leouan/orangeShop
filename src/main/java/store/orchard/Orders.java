@@ -68,7 +68,7 @@ class Orders {
             var now = clock.instant();
             Order order = new Order(newId(), openId, quote.skuId(), catalog.product().name(), quote.skuName(),
                     quote.quantity(), quote.unitPrice(), 0, quote.total(), recipient,
-                    PaymentStatus.UNPAID, now, now.plus(hold), null, null, null);
+                    PaymentStatus.UNPAID, now, now.plus(hold), null, null, null, null);
             store.insert(order, request.requestKey());
             return order;
         });

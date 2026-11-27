@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,6 +19,31 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class ShopStore {
+    private static final String ORDER_SEARCH = """
+            FROM shop_order
+            WHERE (:q = '' OR strpos(id, :q) > 0)
+              AND (:receiver = '' OR strpos(lower(receiver), lower(:receiver)) > 0)
+              AND (:phone = '' OR strpos(phone, :phone) > 0)
+              AND CASE :status
+                WHEN 'UNPAID' THEN payment_status = 'UNPAID'
+                WHEN 'PAID' THEN payment_status = 'PAID'
+                WHEN 'CLOSED' THEN payment_status = 'CLOSED'
+                ELSE true END
+              AND CASE :exportStatus
+                WHEN 'exported' THEN last_exported_at IS NOT NULL
+                WHEN 'unexported' THEN last_exported_at IS NULL
+                ELSE true END
+            """;
+
+    private static final String EXPORTABLE_ORDERS = """
+            FROM shop_order o
+            WHERE o.payment_status = 'PAID'
+              AND (CAST(:from AS timestamptz) IS NULL OR o.paid_at >= :from)
+              AND (CAST(:through AS timestamptz) IS NULL OR o.paid_at < :through)
+              AND (CAST(:exported AS boolean) IS NULL OR (o.last_exported_at IS NOT NULL) = :exported)
+              AND COALESCE((SELECT SUM(r.amount) FROM refund r WHERE r.order_id = o.id AND r.status = 'SUCCESS'), 0) < o.total
+            """;
+
     private static final RowMapper<Order> ORDER = (rs, row) -> new Order(
             rs.getString("id"), rs.getString("open_id"), rs.getLong("sku_id"), rs.getString("product_name"),
             rs.getString("sku_name"), rs.getInt("quantity"), rs.getInt("unit_price"), rs.getInt("shipping_fee"),
@@ -25,7 +51,8 @@ class ShopStore {
             rs.getString("province"), rs.getString("city"), rs.getString("district"),
                     rs.getString("address")), PaymentStatus.valueOf(rs.getString("payment_status")),
             time(rs, "created_at"), time(rs, "expires_at"),
-            time(rs, "paid_at"), rs.getObject("paid_amount", Integer.class), rs.getString("transaction_id"));
+            time(rs, "paid_at"), rs.getObject("paid_amount", Integer.class), rs.getString("transaction_id"),
+            time(rs, "last_exported_at"));
 
     private static final RowMapper<Refund> REFUND = (rs, row) -> new Refund(
             rs.getString("id"), rs.getString("order_id"), rs.getInt("amount"), rs.getString("reason"),
@@ -76,17 +103,17 @@ class ShopStore {
                 """, ORDER, openId, offset);
     }
 
-    List<Order> search(String query, String status, int offset) {
-        return db.query("""
-                SELECT * FROM shop_order
-                WHERE (strpos(id, ?) > 0 OR ? = '')
-                  AND CASE ?
-                    WHEN 'UNPAID' THEN payment_status = 'UNPAID'
-                    WHEN 'PAID' THEN payment_status = 'PAID'
-                    WHEN 'CLOSED' THEN payment_status = 'CLOSED'
-                    ELSE true END
-                ORDER BY created_at DESC, id DESC LIMIT 21 OFFSET ?
-                """, ORDER, query, query, status, offset);
+    long countSearch(Map<String, String> filters) {
+        return namedDb.queryForObject("SELECT count(*) " + ORDER_SEARCH, filters, Long.class);
+    }
+
+    List<Order> search(Map<String, String> filters, int limit, long offset) {
+        var parameters = new HashMap<String, Object>(filters);
+        parameters.put("limit", limit);
+        parameters.put("offset", offset);
+        return namedDb.query("SELECT * " + ORDER_SEARCH
+                        + " ORDER BY paid_at DESC NULLS LAST, created_at DESC, id DESC LIMIT :limit OFFSET :offset",
+                parameters, ORDER);
     }
 
     Set<String> fullyRefundedOrderIds(List<Order> orders) {
@@ -118,15 +145,42 @@ class ShopStore {
                 """, String.class, timestamp(now));
     }
 
-    List<Order> paidForExport(Instant from, Instant through) {
-        return db.query("""
-                SELECT * FROM shop_order o
-                WHERE o.payment_status = 'PAID'
-                  AND (CAST(? AS timestamptz) IS NULL OR o.paid_at >= ?)
-                  AND (CAST(? AS timestamptz) IS NULL OR o.paid_at < ?)
-                  AND COALESCE((SELECT SUM(r.amount) FROM refund r WHERE r.order_id = o.id AND r.status = 'SUCCESS'), 0) < o.total
-                ORDER BY o.paid_at, o.id
-                """, ORDER, timestamp(from), timestamp(from), timestamp(through), timestamp(through));
+    long countExportable(Instant from, Instant through, Boolean exported) {
+        return namedDb.queryForObject("SELECT count(*) " + EXPORTABLE_ORDERS,
+                exportParameters(from, through, exported), Long.class);
+    }
+
+    List<Order> previewExport(Instant from, Instant through, Boolean exported, int limit, long offset) {
+        var parameters = exportParameters(from, through, exported);
+        parameters.put("limit", limit);
+        parameters.put("offset", offset);
+        return namedDb.query("SELECT o.* " + EXPORTABLE_ORDERS
+                + " ORDER BY o.paid_at DESC NULLS LAST, o.id DESC LIMIT :limit OFFSET :offset", parameters, ORDER);
+    }
+
+    List<Order> paidForExport(Instant from, Instant through, Set<String> selectedIds) {
+        var parameters = exportParameters(from, through, null);
+        parameters.put("ids", selectedIds);
+        return namedDb.query("SELECT o.* " + EXPORTABLE_ORDERS + " AND o.id IN (:ids) ORDER BY o.paid_at, o.id",
+                parameters, ORDER);
+    }
+
+    private static Map<String, Object> exportParameters(Instant from, Instant through, Boolean exported) {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("from", timestamp(from));
+        parameters.put("through", timestamp(through));
+        parameters.put("exported", exported);
+        return parameters;
+    }
+
+    void lockExportOrders(Set<String> ids) {
+        namedDb.queryForList("SELECT id FROM shop_order WHERE id IN (:ids) ORDER BY id FOR UPDATE",
+                Map.of("ids", ids), String.class);
+    }
+
+    void markExported(Set<String> ids) {
+        namedDb.update("UPDATE shop_order SET last_exported_at = clock_timestamp() WHERE id IN (:ids)",
+                Map.of("ids", ids));
     }
 
     List<Refund> refunds(String orderId) {

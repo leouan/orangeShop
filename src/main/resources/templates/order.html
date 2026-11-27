@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('订单详情', ~{::section})}">
 <section>
   <header class="page-header">
-    <a th:href="@{/admin/orders}" class="back">‹ 返回订单</a>
+    <a th:href="@{${orderListUrl}}" class="back">‹ 返回订单</a>
     <h1>订单详情</h1><p class="order-id" th:text="${order.id}"></p>
   </header>
   <div class="columns">

@@ -11,46 +11,165 @@
       <input type="hidden" name="selling" th:value="${!selling}">
       <button type="submit" th:classappend="${selling ? 'secondary' : ''}" th:text="${selling ? '暂停销售' : '恢复销售'}"></button>
     </form>
-    <form th:action="@{/admin/orders/export}" method="get" class="export-form">
+    <form th:action="@{/admin/orders}" method="get" class="export-form">
       <h2>导出已付款订单</h2>
+      <input type="hidden" name="exportPreview" value="1">
       <div class="actions">
-        <label>付款起始日<input name="from" type="date"></label>
-        <label>付款结束日<input name="to" type="date"></label>
-        <button type="submit">下载收货清单</button>
+        <label>付款起始日<input name="from" type="date" th:value="${from}"></label>
+        <label>付款结束日<input name="to" type="date" th:value="${to}"></label>
+        <div class="actions">
+          <button type="submit">查询</button>
+          <a class="secondary" data-reset-export th:href="@{/admin/orders(exportPreview=1)}">重置</a>
+        </div>
       </div>
       <p class="muted">日期可留空，按北京时间筛选。</p>
     </form>
   </div>
-  <div class="card">
-    <form th:action="@{/admin/orders}" method="get" class="search">
-      <input type="hidden" name="status" th:value="${status}">
-      <input aria-label="订单号" name="q" maxlength="32" th:value="${q}" placeholder="输入完整或部分订单号">
-      <button type="submit" class="secondary">搜索</button>
+  <div class="card" th:id="${exportPreview ? 'export-results' : null}">
+    <div th:if="${exportPreview}" class="card-heading export-results-heading">
+      <div>
+        <h2>查询结果</h2>
+        <p class="muted" th:text="|付款日期 ${from == null ? '不限' : from} 至 ${to == null ? '不限' : to} · 共 ${totalOrders} 笔可导出订单|"></p>
+        <p class="muted" th:unless="${orders.isEmpty()}">每页首次打开时默认勾选未导出的订单，下载时合并各页勾选。</p>
+      </div>
+      <div class="actions">
+        <button th:unless="${orders.isEmpty()}" id="export-toggle" class="secondary" type="button">勾选本页全部</button>
+        <a class="secondary" th:href="@{/admin/orders}">返回订单列表</a>
+      </div>
+    </div>
+    <form th:if="${exportPreview}" id="export-status-query" th:action="@{/admin/orders#export-results}" method="get">
+      <input type="hidden" name="exportPreview" value="1">
+      <input type="hidden" name="from" th:value="${from}">
+      <input type="hidden" name="to" th:value="${to}">
     </form>
-    <nav class="tabs" aria-label="筛选订单">
-      <a th:each="filter : ${filters}" th:href="@{/admin/orders(status=${filter.value},q=${q})}"
-         th:classappend="${filter.value == status ? 'current' : ''}" th:text="${filter.label}"></a>
-    </nav>
+    <form th:unless="${exportPreview}" id="order-search" th:action="@{/admin/orders}" method="get" class="search">
+      <label>订单号<input name="q" maxlength="32" th:value="${q}" placeholder="输入完整或部分订单号"></label>
+      <label>收货人<input name="receiver" maxlength="40" th:value="${receiver}" placeholder="输入收货人姓名"></label>
+      <label>手机号<input name="phone" maxlength="20" inputmode="numeric" th:value="${phone}" placeholder="输入完整或部分手机号"></label>
+      <div class="actions">
+        <button type="submit" class="secondary">搜索</button>
+        <a class="secondary" th:href="@{/admin/orders}">重置</a>
+      </div>
+    </form>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>订单</th><th>重量与箱数</th><th>实付</th><th>付款</th><th></th></tr></thead>
-        <tbody>
-          <tr th:each="order : ${orders}">
-            <td><span class="order-id" th:text="${order.id}"></span><small th:text="${@display.time(order.createdAt)}"></small></td>
-            <td th:text="${order.skuName + ' × ' + order.quantity + ' 箱'}"></td>
-            <td class="money" th:text="${order.paidAmount == null ? '—' : '¥' + @display.money(order.paidAmount)}"></td>
-            <td><span class="chip" th:classappend="${order.paymentStatus.name() == 'PAID' and !fullyRefundedOrderIds.contains(order.id) ? 'good' : ''}"
-                      th:text="${fullyRefundedOrderIds.contains(order.id) ? '已全额退款' : order.paymentStatus.label}"></span></td>
-            <td><a class="row-link" th:href="@{/admin/orders/{id}(id=${order.id})}">查看订单 <span aria-hidden="true">›</span></a></td>
+        <thead>
+          <tr>
+            <th th:if="${exportPreview}">勾选</th><th>订单号</th>
+            <th>
+              <label class="order-column-filter">
+                <span>导出状态 <span aria-hidden="true">▾</span></span>
+                <small th:unless="${#strings.isEmpty(exportStatus)}" th:text="${exportStatus == 'exported' ? '已导出' : '未导出'}"></small>
+                <select id="export-status-filter" name="exportStatus" aria-label="按导出状态筛选"
+                        th:attr="form=${exportPreview ? 'export-status-query' : 'order-search'}">
+                  <option value="" th:selected="${#strings.isEmpty(exportStatus)}">全部</option>
+                  <option value="exported" th:selected="${exportStatus == 'exported'}">已导出</option>
+                  <option value="unexported" th:selected="${exportStatus == 'unexported'}">未导出</option>
+                </select>
+              </label>
+            </th>
+            <th th:if="${exportPreview}">付款时间</th>
+            <th th:unless="${exportPreview}">
+              <label class="order-column-filter">
+                <span>付款状态 <span aria-hidden="true">▾</span></span>
+                <small th:unless="${#strings.isEmpty(status)}" th:text="${paymentFilterLabel}"></small>
+                <select id="payment-status-filter" name="status" form="order-search" aria-label="按付款状态筛选">
+                  <option th:each="filter : ${filters}" th:value="${filter.value}"
+                          th:selected="${filter.value == status}" th:text="${filter.label}"></option>
+                </select>
+              </label>
+            </th>
+            <th>实付金额</th>
+            <th>重量与箱数</th><th>收货人</th><th>手机号</th><th>收货地址</th><th>操作</th>
           </tr>
-          <tr th:if="${orders.isEmpty()}"><td colspan="5" class="empty">暂无符合条件的订单</td></tr>
+        </thead>
+        <tbody>
+          <tr th:each="order : ${orders}"
+              th:with="weight=${order.skuName + ' × ' + order.quantity + ' 箱'}, paid=${order.paidAmount == null ? '—' : '¥' + @display.money(order.paidAmount)}">
+            <td th:if="${exportPreview}">
+              <input type="checkbox" form="export-download" name="orderIds" th:value="${order.id}"
+                     th:checked="${order.lastExportedAt == null}" th:aria-label="|勾选订单 ${order.id}|">
+            </td>
+            <td>
+              <span class="order-id" th:text="${order.id}"></span>
+              <small th:unless="${exportPreview}" th:text="${order.paidAt == null ? '下单 ' + @display.time(order.createdAt) : '付款 ' + @display.time(order.paidAt)}"></small>
+            </td>
+            <td class="export-state">
+              <span class="chip" th:classappend="${order.lastExportedAt != null ? 'good' : ''}"
+                    th:text="${order.lastExportedAt == null ? '未导出' : '已导出'}"></span>
+              <small th:if="${order.lastExportedAt != null}" th:text="${@display.time(order.lastExportedAt)}"></small>
+            </td>
+            <td th:unless="${exportPreview}"><span class="chip" th:classappend="${order.paymentStatus.name() == 'PAID' and !fullyRefundedOrderIds.contains(order.id) ? 'good' : ''}"
+                      th:text="${fullyRefundedOrderIds.contains(order.id) ? '已全额退款' : order.paymentStatus.label}"></span></td>
+            <td th:if="${exportPreview}" th:text="${@display.time(order.paidAt)}"></td>
+            <td class="money" th:text="${paid}"></td>
+            <td th:text="${weight}"></td>
+            <td th:text="${order.recipient.name}"></td>
+            <td th:text="${order.recipient.phone}"></td>
+            <td class="recipient-address" th:text="${order.recipient.fullAddress()}"></td>
+            <td><a class="row-link" th:aria-label="|查看订单 ${order.id}|"
+                   th:href="${exportPreview} ? @{/admin/orders/{id}(id=${order.id},exportPreview=1,from=${from},to=${to},exportStatus=${exportStatus},page=${page})}
+                                              : @{/admin/orders/{id}(id=${order.id},status=${status},q=${q},page=${page},receiver=${receiver},phone=${phone},exportStatus=${exportStatus})}">查看订单 <span aria-hidden="true">›</span></a></td>
+          </tr>
+          <tr th:if="${orders.isEmpty()}">
+            <td th:colspan="${exportPreview ? 10 : 9}" class="empty"
+                th:text="${exportPreview and exportStatus == null ? '所选付款日期内没有可导出的已付款订单' : '暂无符合条件的订单'}"></td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <div class="pager" th:if="${page > 0 or more}">
-      <a class="secondary" th:if="${page > 0}" th:href="@{/admin/orders(status=${status},q=${q},page=${page - 1})}">上一页</a>
-      <a class="secondary" th:if="${more}" th:href="@{/admin/orders(status=${status},q=${q},page=${page + 1})}">下一页</a>
-    </div>
+    <nav class="pager" aria-label="订单分页">
+      <div class="pager-start">
+        <span class="muted pager-total" th:text="|共 ${totalOrders} 条订单|"></span>
+        <a class="secondary" th:if="${page > 0}"
+           th:href="${exportPreview} ? @{/admin/orders#export-results(exportPreview=1,from=${from},to=${to},exportStatus=${exportStatus},page=${page - 1})}
+                                      : @{/admin/orders(status=${status},q=${q},page=${page - 1},receiver=${receiver},phone=${phone},exportStatus=${exportStatus})}">上一页</a>
+        <button th:if="${totalPages > 0 and page == 0}" class="secondary" type="button" disabled>上一页</button>
+      </div>
+      <th:block th:if="${totalPages > 0}">
+        <span class="muted" th:text="|第 ${page + 1} 页 / 共 ${totalPages} 页|"></span>
+        <a class="secondary" th:if="${page + 1 < totalPages}"
+           th:href="${exportPreview} ? @{/admin/orders#export-results(exportPreview=1,from=${from},to=${to},exportStatus=${exportStatus},page=${page + 1})}
+                                      : @{/admin/orders(status=${status},q=${q},page=${page + 1},receiver=${receiver},phone=${phone},exportStatus=${exportStatus})}">下一页</a>
+        <button th:if="${page + 1 == totalPages}" class="secondary" type="button" disabled>下一页</button>
+        <form class="pager-jump" th:action="${exportPreview} ? @{/admin/orders#export-results} : @{/admin/orders}" method="get">
+          <th:block th:if="${exportPreview}">
+            <input type="hidden" name="exportPreview" value="1">
+            <input type="hidden" name="from" th:value="${from}">
+            <input type="hidden" name="to" th:value="${to}">
+            <input type="hidden" name="exportStatus" th:value="${exportStatus}">
+          </th:block>
+          <th:block th:unless="${exportPreview}">
+            <input type="hidden" name="status" th:value="${status}">
+            <input type="hidden" name="q" th:value="${q}">
+            <input type="hidden" name="receiver" th:value="${receiver}">
+            <input type="hidden" name="phone" th:value="${phone}">
+            <input type="hidden" name="exportStatus" th:value="${exportStatus}">
+          </th:block>
+          <label>跳至
+            <input name="pageNumber" type="number" min="1" th:max="${totalPages}" th:value="${page + 1}" required>
+            页
+          </label>
+        </form>
+      </th:block>
+    </nav>
+    <form th:if="${exportPreview and totalOrders > 0}" id="export-download" th:action="@{/admin/orders/export}"
+          th:attr="data-export-status=${exportStatus}" method="post" class="actions export-download">
+      <input type="hidden" name="from" th:value="${from}">
+      <input type="hidden" name="to" th:value="${to}">
+      <span class="export-message" role="status"></span>
+      <output id="export-selected-count" class="muted"></output>
+      <button type="submit">下载收货清单</button>
+    </form>
+    <dialog th:if="${exportPreview and totalOrders > 0}" class="card export-confirm" aria-labelledby="export-confirm-title" aria-describedby="export-confirm-message">
+      <h2 id="export-confirm-title">确认再次导出</h2>
+      <p id="export-confirm-message"></p>
+      <ul class="export-confirm-orders" aria-label="已经导出的订单号"></ul>
+      <form method="dialog" class="actions">
+        <button type="submit" value="cancel" class="secondary" autofocus>取消</button>
+        <button type="submit" value="confirm">再次导出</button>
+      </form>
+    </dialog>
   </div>
 </section>
 </html>

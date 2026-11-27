@@ -2,6 +2,8 @@ package store.orchard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -17,11 +19,13 @@ import static store.orchard.ShopModel.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -107,10 +111,13 @@ class ShopIntegrationTest {
         mvc.perform(formLogin("/admin/login").user("owner").password("local-orchard-demo"))
                 .andExpect(redirectedUrl("/admin/orders"));
         mvc.perform(get("/admin/orders").with(owner).param("status", "PAID").param("q", id))
-                .andExpect(content().string(containsString("20 斤 × 2 箱")));
+                .andExpect(content().string(containsString("20 斤 × 2 箱")))
+                .andExpect(content().string(containsString("/admin/orders/" + id + "?status=PAID&amp;q=" + id + "&amp;page=0")));
         mvc.perform(get("/admin/orders/" + id).with(owner)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("¥200.00")))
                 .andExpect(content().string(containsString(ADDRESS.fullAddress())));
+        mvc.perform(get("/admin/orders/" + id).with(owner).param("status", "PAID").param("q", id).param("page", "2"))
+                .andExpect(content().string(containsString("/admin/orders?status=PAID&amp;q=" + id + "&amp;page=2")));
     }
 
     @Test
@@ -178,16 +185,65 @@ class ShopIntegrationTest {
         pay(nextDay, buyer);
 
         String path = "/admin/orders/export";
-        mvc.perform(get(path)).andExpect(status().is3xxRedirection());
-        mvc.perform(get(path).with(owner).param("from", "2026-11-25").param("to", "2026-11-24"))
+        String list = "/admin/orders";
+        mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection());
+        mvc.perform(post(path).with(owner).param("orderIds", paid)).andExpect(status().isForbidden());
+        mvc.perform(get(list).param("exportPreview", "1")).andExpect(status().is3xxRedirection());
+        mvc.perform(post(path).with(owner).with(csrf()).param("orderIds", paid)
+                        .param("from", "2026-11-25").param("to", "2026-11-24"))
                 .andExpect(status().isBadRequest());
-        var response = mvc.perform(get(path).with(owner).param("from", "2026-11-24").param("to", "2026-11-24"))
+        mvc.perform(get(list).with(owner).param("exportPreview", "1").param("from", "2026-11-25").param("to", "2026-11-24"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(list).with(owner))
+                .andExpect(content().string(containsString("id=\"export-status-filter\"")))
+                .andExpect(content().string(containsString("id=\"payment-status-filter\"")))
+                .andExpect(content().string(not(containsString("下载收货清单"))));
+        mvc.perform(get(list).with(owner).param("exportPreview", "1").param("from", "2026-11-26"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("所选付款日期内没有可导出的已付款订单")))
+                .andExpect(content().string(containsString("id=\"export-status-filter\"")))
+                .andExpect(content().string(not(containsString("下载收货清单"))));
+        mvc.perform(get(list).with(owner).param("exportPreview", "1")
+                        .param("from", "2026-11-24").param("to", "2026-11-24"))
+                .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().string(containsString("共 2 笔可导出订单")))
+                .andExpect(content().string(containsString(paid)))
+                .andExpect(content().string(containsString("/admin/orders/" + paid
+                        + "?exportPreview=1&amp;from=2026-11-24&amp;to=2026-11-24")))
+                .andExpect(content().string(containsString(sameDay)))
+                .andExpect(content().string(containsString(ADDRESS.fullAddress())))
+                .andExpect(content().string(containsString("导出状态")))
+                .andExpect(content().string(containsString(">查看订单 <span")))
+                .andExpect(content().string(containsString("未导出")))
+                .andExpect(content().string(containsString("下载收货清单")))
+                .andExpect(content().string(containsString("type=\"hidden\" name=\"from\" value=\"2026-11-24\"")))
+                .andExpect(content().string(containsString("type=\"hidden\" name=\"to\" value=\"2026-11-24\"")))
+                .andExpect(content().string(not(containsString(unpaid))))
+                .andExpect(content().string(not(containsString(refunded))))
+                .andExpect(content().string(not(containsString(previousDay))))
+                .andExpect(content().string(not(containsString(nextDay))))
+                .andExpect(result -> {
+                    String html = result.getResponse().getContentAsString();
+                    assertThat(html.indexOf(sameDay)).isLessThan(html.indexOf(paid));
+                });
+        mvc.perform(get(list + "/" + paid).with(owner).param("exportPreview", "1")
+                        .param("from", "2026-11-24").param("to", "2026-11-24"))
+                .andExpect(content().string(containsString("/admin/orders?exportPreview=1&amp;from=2026-11-24&amp;to=2026-11-24")));
+        mvc.perform(get(list + "/" + paid).with(owner).param("exportPreview", "1").param("from", "2026-11-24"))
+                .andExpect(content().string(containsString("href=\"/admin/orders?exportPreview=1&amp;from=2026-11-24\"")));
+        mvc.perform(post(path).with(owner).with(csrf()))
+                .andExpect(status().isBadRequest()).andExpect(header().doesNotExist(HttpHeaders.CONTENT_DISPOSITION));
+        mvc.perform(post(path).with(owner).with(csrf()).param("from", "2026-11-24").param("to", "2026-11-24")
+                        .param("orderIds", paid, previousDay, nextDay, unpaid, refunded))
+                .andExpect(status().isConflict()).andExpect(header().doesNotExist(HttpHeaders.CONTENT_DISPOSITION));
+        var response = mvc.perform(post(path).with(owner).with(csrf()).param("from", "2026-11-24").param("to", "2026-11-24")
+                        .param("orderIds", paid))
                 .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString(".xlsx")))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andReturn().getResponse();
         try (var book = WorkbookFactory.create(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             var sheet = book.getSheet("收货清单");
-            assertThat(sheet.getLastRowNum()).isEqualTo(2);
+            assertThat(sheet.getLastRowNum()).isEqualTo(1);
             var row = sheet.getRow(1);
             assertThat(row.getCell(0).getStringCellValue()).isEqualTo(paid);
             assertThat(row.getCell(1).getStringCellValue()).isEqualTo("20 斤");
@@ -196,16 +252,117 @@ class ShopIntegrationTest {
             assertThat(row.getCell(4).getCellType()).isEqualTo(CellType.STRING);
             assertThat(row.getCell(4).getStringCellValue()).isEqualTo(ADDRESS.phone());
             assertThat(row.getCell(5).getStringCellValue()).isEqualTo("广东省 深圳市 光明区 示例街道 12 号");
+        }
+        var firstExport = db.queryForObject("SELECT last_exported_at FROM shop_order WHERE id = ?", Timestamp.class, paid);
+        assertThat(firstExport).isNotNull();
+        mvc.perform(get(list).with(owner).param("q", paid))
+                .andExpect(content().string(containsString(">已导出</span>")));
+        mvc.perform(get(list).with(owner).param("exportStatus", "exported").param("status", "PAID")
+                        .param("receiver", ADDRESS.name()))
+                .andExpect(model().attribute("orders", hasSize(1)))
+                .andExpect(content().string(containsString("/admin/orders/" + paid)))
+                .andExpect(content().string(not(containsString(sameDay))));
+        mvc.perform(get(list).with(owner).param("exportStatus", "unexported").param("status", "UNPAID"))
+                .andExpect(model().attribute("orders", hasSize(1)))
+                .andExpect(content().string(containsString("/admin/orders/" + unpaid)));
+        mvc.perform(get(list).with(owner).param("exportStatus", "exported").param("status", "UNPAID"))
+                .andExpect(model().attribute("orders", hasSize(0)));
+        mvc.perform(get(list).with(owner).param("exportPreview", "1").param("exportStatus", "exported")
+                        .param("from", "2026-11-24").param("to", "2026-11-24"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/admin/orders/" + paid
+                        + "?exportPreview=1&amp;from=2026-11-24&amp;to=2026-11-24&amp;exportStatus=exported")))
+                .andExpect(content().string(not(containsString(sameDay))));
+        mvc.perform(get(list).with(owner).param("exportPreview", "1").param("exportStatus", "unexported")
+                        .param("from", "2026-11-24").param("to", "2026-11-24"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(sameDay)))
+                .andExpect(content().string(not(containsString(paid))));
+        mvc.perform(get(list + "/" + paid).with(owner).param("exportPreview", "1").param("exportStatus", "exported")
+                        .param("from", "2026-11-24").param("to", "2026-11-24"))
+                .andExpect(content().string(containsString("href=\"/admin/orders?exportPreview=1&amp;from=2026-11-24&amp;to=2026-11-24&amp;exportStatus=exported\"")));
+        var repeat = mvc.perform(post(path).with(owner).with(csrf()).param("orderIds", paid, sameDay))
+                .andExpect(status().isConflict()).andExpect(header().doesNotExist(HttpHeaders.CONTENT_DISPOSITION))
+                .andExpect(jsonPath("$.message").value(containsString("1 笔已导出")))
+                .andExpect(jsonPath("$.exportedOrderIds.length()").value(1))
+                .andExpect(jsonPath("$.exportedOrderIds[0]").value(paid))
+                .andReturn().getResponse();
+        String confirmation = json.readTree(repeat.getContentAsByteArray()).get("confirmVersion").asText();
+        assertThat(db.queryForObject("SELECT last_exported_at FROM shop_order WHERE id = ?", Timestamp.class, paid))
+                .isEqualTo(firstExport);
+        assertThat(db.queryForObject("SELECT last_exported_at FROM shop_order WHERE id = ?", Timestamp.class, sameDay))
+                .isNull();
+        var confirmed = mvc.perform(post(path).with(owner).with(csrf()).param("orderIds", paid, sameDay)
+                        .param("confirmedVersion", confirmation))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        try (var book = WorkbookFactory.create(new ByteArrayInputStream(confirmed.getContentAsByteArray()))) {
+            var sheet = book.getSheetAt(0);
+            assertThat(sheet.getLastRowNum()).isEqualTo(2);
+            assertThat(sheet.getRow(1).getCell(0).getStringCellValue()).isEqualTo(paid);
             assertThat(sheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo(sameDay);
         }
-        var all = mvc.perform(get(path).with(owner)).andExpect(status().isOk()).andReturn().getResponse();
-        try (var book = WorkbookFactory.create(new ByteArrayInputStream(all.getContentAsByteArray()))) {
-            var sheet = book.getSheetAt(0);
-            assertThat(sheet.getLastRowNum()).isEqualTo(4);
-            var actual = java.util.stream.IntStream.rangeClosed(1, 4)
-                    .mapToObj(row -> sheet.getRow(row).getCell(0).getStringCellValue()).toList();
-            assertThat(actual).containsExactly(previousDay, paid, sameDay, nextDay).doesNotContain(unpaid, refunded);
+        mvc.perform(post(path).with(owner).with(csrf()).param("orderIds", paid, sameDay).param("confirmedVersion", confirmation))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(containsString("2 笔已导出")))
+                .andExpect(jsonPath("$.exportedOrderIds[0]").value(paid))
+                .andExpect(jsonPath("$.exportedOrderIds[1]").value(sameDay));
+        addRefund(paid, 20000);
+        mvc.perform(post(path).with(owner).with(csrf()).param("orderIds", paid, sameDay))
+                .andExpect(status().isConflict())
+                .andExpect(header().doesNotExist(HttpHeaders.CONTENT_DISPOSITION))
+                .andExpect(jsonPath("$.message").value("所选订单有变化，请重新查询并核对。"));
+    }
+
+    @Test
+    void merchantListsShowTenOrdersPerPageInPaymentOrder() throws Exception {
+        String buyer = token("demo-admin-pagination");
+        var paidIds = new ArrayList<String>();
+        for (int i = 0; i < 12; i++) {
+            clock.now = START.plusSeconds(i * 60L);
+            String id = place(new PlaceOrder(UUID.randomUUID(), tenJin, 1, ADDRESS, 5000), buyer);
+            pay(id, buyer);
+            db.update("UPDATE shop_order SET created_at = ? WHERE id = ?",
+                    Timestamp.from(START.minusSeconds(i * 60L + 120)), id);
+            paidIds.add(0, id);
         }
+        String unpaid = place(new PlaceOrder(UUID.randomUUID(), tenJin, 1, ADDRESS, 5000), buyer);
+        for (String query : new String[]{"", "?exportPreview=1&from=2026-11-24&to=2026-11-24"}) {
+            String path = "/admin/orders" + query;
+            String firstPage = mvc.perform(get(path).with(owner))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("orders", hasSize(10)))
+                    .andExpect(content().string(containsString("第 1 页 / 共 2 页")))
+                    .andExpect(content().string(containsString("name=\"pageNumber\"")))
+                    .andExpect(content().string(containsString("下一页")))
+                    .andExpect(content().string(not(containsString(paidIds.get(10)))))
+                    .andExpect(content().string(not(containsString(unpaid))))
+                    .andReturn().getResponse().getContentAsString();
+            int previous = -1;
+            for (String id : paidIds.subList(0, 10)) {
+                int position = firstPage.indexOf(id);
+                assertThat(position).isGreaterThan(previous);
+                previous = position;
+            }
+            mvc.perform(get(path).with(owner).param("pageNumber", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("orders", hasSize(query.isEmpty() ? 3 : 2)))
+                    .andExpect(content().string(containsString(paidIds.get(10))))
+                    .andExpect(content().string(containsString(paidIds.get(11))))
+                    .andExpect(content().string(containsString("第 2 页 / 共 2 页")))
+                    .andExpect(content().string(containsString("上一页")))
+                    .andExpect(content().string(containsString("disabled>下一页</button>")));
+        }
+        mvc.perform(get("/admin/orders/" + paidIds.get(10)).with(owner)
+                        .param("exportPreview", "1").param("from", "2026-11-24").param("page", "1"))
+                .andExpect(content().string(containsString("/admin/orders?exportPreview=1&amp;from=2026-11-24&amp;page=1")));
+        mvc.perform(get("/admin/orders").with(owner).param("receiver", "验收").param("phone", "1234")
+                        .param("status", "PAID").param("pageNumber", "2"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("orders", hasSize(2)))
+                .andExpect(content().string(containsString("共 12 条订单")))
+                .andExpect(content().string(containsString(ADDRESS.fullAddress())));
+        mvc.perform(get("/admin/orders").with(owner).param("receiver", "验收").param("phone", "9999"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("共 0 条订单")));
     }
 
     @Test
